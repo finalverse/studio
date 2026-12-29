@@ -262,7 +262,7 @@ def skeleton_of(rig, origin):
 def e1_structural(artifact, definition, body_bytes):
     """Python port of E1 Artifact::validate + EmbodimentDefinition::validate rules
     (crates/embodiment/src/universal.rs at Core 33eb4b0), excluding the generator
-    header, which only E1's own reviewed Blender worker satisfies."""
+    header. Only Core can check the reviewed package digest and provenance."""
     errors = []
     def need(ok, label):
         if not ok:
@@ -410,8 +410,10 @@ def package(scene, item, aliases, directory, job):
             'provenance': f'Finalverse Studio S2 candidate from job {job["id"]} plan {job["digest"]}; not published or bound'}
         (out/'definition.draft.json').write_text(canonical(definition)); record(out/'definition.draft.json', 'application/json')
         contract = {'structural_errors': e1_structural(artifact, definition, body),
-                    'generator_header': GENERATOR, 'e1_admits_generator': False, 'genesis_proxy': proxy_stats,
-                    'note': 'E1 Artifact::validate admits only generator blender-universal/1; Genesis must admit this generator'}
+                    'generator_header': GENERATOR, 'genesis_proxy': proxy_stats,
+                    'bare_artifact_admissible': False, 'package_reader': 'admit_studio_package',
+                    'package_admission': 'requires_review',
+                    'note': 'Use the Studio package reader with reviewed manifest and provenance. Bare artifact loading is unsupported.'}
         if contract['structural_errors']:
             raise CreationError('E1 contract check failed: ' + ', '.join(contract['structural_errors'][:6]))
     receipts = [job.get('model_receipt')] if job.get('model_receipt') else []
