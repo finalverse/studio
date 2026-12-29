@@ -13,6 +13,7 @@ from bpy.props import StringProperty
 from bpy.types import Operator, Panel
 from bpy_extras.io_utils import ExportHelper
 from finalverse_creation import ui as creation_ui
+from finalverse_creation.avatar_blender import FINALVERSE_OT_avatar
 
 PRODUCT = "Finalverse Studio"
 WORKSPACE = "Finalverse AI Studio"
@@ -116,6 +117,7 @@ class FINALVERSE_PT_studio(Panel):
         layout.label(text="Create. Animate. Author worlds.")
         layout.label(text="Based on Blender · S1 development", icon='INFO')
         layout.separator()
+        layout.operator("finalverse.import_avatar_recipe", icon='IMPORT')
         layout.operator("finalverse.inspect_scene", icon='VIEWZOOM')
         layout.label(text=f"Scene: {len(context.scene.objects)} objects")
         layout.operator("render.render", text="Render Preview", icon='RENDER_STILL').use_viewport = True
@@ -159,4 +161,4 @@ def unregister_workspace():
         bpy.app.handlers.load_post.remove(_load_workspace)
 
 
-classes = (FINALVERSE_OT_inspect, FINALVERSE_OT_export, FINALVERSE_PT_studio, *creation_ui.classes)
+classes = (FINALVERSE_OT_avatar, FINALVERSE_OT_inspect, FINALVERSE_OT_export, FINALVERSE_PT_studio, *creation_ui.classes)
