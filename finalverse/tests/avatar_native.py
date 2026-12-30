@@ -11,7 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_avatar import avatar, BASE
 from finalverse_creation.avatar_blender import FINALVERSE_OT_avatar
 
-bpy.utils.register_class(FINALVERSE_OT_avatar)
+standalone = not FINALVERSE_OT_avatar.is_registered
+if standalone:
+    bpy.utils.register_class(FINALVERSE_OT_avatar)
 with tempfile.TemporaryDirectory() as path:
     p = Path(path) / 'study.json'
     for ask in ('human cap', 'echo', '树'):
@@ -22,4 +24,5 @@ with tempfile.TemporaryDirectory() as path:
         print('AVATAR', r['family'], len(obj.data.vertices), obj['finalverse.preview'])
         assert len(obj.data.vertices) > 100
         assert not obj.animation_data
-bpy.utils.unregister_class(FINALVERSE_OT_avatar)
+if standalone:
+    bpy.utils.unregister_class(FINALVERSE_OT_avatar)

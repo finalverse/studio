@@ -440,9 +440,9 @@ elseif(APPLE)
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
   else()
-    set(TARGETDIR_VER "Finalverse Studio.app/Contents/Resources/${BLENDER_VERSION}")
-    set(TARGETDIR_LIB "Finalverse Studio.app/Contents/Resources/lib")
-    set(TARGETDIR_TEXT "Finalverse Studio.app/Contents/Resources/text")
+    set(TARGETDIR_VER "${STUDIO_APP_NAME}.app/Contents/Resources/${BLENDER_VERSION}")
+    set(TARGETDIR_LIB "${STUDIO_APP_NAME}.app/Contents/Resources/lib")
+    set(TARGETDIR_TEXT "${STUDIO_APP_NAME}.app/Contents/Resources/text")
   endif()
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
@@ -1809,7 +1809,7 @@ elseif(WIN32)
 elseif(APPLE)
   if(NOT WITH_PYTHON_MODULE)
     # Uppercase name for app bundle.
-    set_target_properties(blender PROPERTIES OUTPUT_NAME "Finalverse Studio")
+    set_target_properties(blender PROPERTIES OUTPUT_NAME "${STUDIO_APP_NAME}")
   endif()
 
   set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
@@ -1853,11 +1853,11 @@ elseif(APPLE)
   # Give the bundle actual creation/modification date.
   #
   # Note that the directory might not yet exist, which happens when CMAKE is first run.
-  if(NOT EXISTS "${EXECUTABLE_OUTPUT_PATH}/Finalverse Studio.app")
-    file(MAKE_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}/Finalverse Studio.app")
+  if(NOT EXISTS "${EXECUTABLE_OUTPUT_PATH}/${STUDIO_APP_NAME}.app")
+    file(MAKE_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}/${STUDIO_APP_NAME}.app")
   endif()
   execute_process(
-    COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} "${EXECUTABLE_OUTPUT_PATH}/Finalverse Studio.app"
+    COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} "${EXECUTABLE_OUTPUT_PATH}/${STUDIO_APP_NAME}.app"
   )
 
   set(BLENDER_BIN "bin/blender")
@@ -1868,18 +1868,18 @@ elseif(APPLE)
 
   install(
     FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
-    DESTINATION "Finalverse Studio.app/Contents"
+    DESTINATION "${STUDIO_APP_NAME}.app/Contents"
   )
 
   install_dir(
     ${OSX_APP_SOURCEDIR}/Contents/Resources
-    "Finalverse Studio.app/Contents"
+    "${STUDIO_APP_NAME}.app/Contents"
   )
 
   if(WITH_BLENDER_THUMBNAILER)
     install(
       TARGETS blender-thumbnailer
-      DESTINATION "./Finalverse Studio.app/Contents/PlugIns"
+      DESTINATION "./${STUDIO_APP_NAME}.app/Contents/PlugIns"
     )
   endif()
 
@@ -1898,7 +1898,7 @@ elseif(APPLE)
   endif()
 
   install(FILES ${CMAKE_SOURCE_DIR}/finalverse/branding/finalverse-studio.icns
-    DESTINATION "Finalverse Studio.app/Contents/Resources")
+    DESTINATION "${STUDIO_APP_NAME}.app/Contents/Resources")
 
   # Python.
   if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK)
@@ -1941,7 +1941,7 @@ elseif(APPLE)
     unset(PYTHON_EXECUTABLE_NAME_ONLY)
     install(
       PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
-      DESTINATION "Finalverse Studio.app/Contents/Resources"
+      DESTINATION "${STUDIO_APP_NAME}.app/Contents/Resources"
     )
   endif()
 

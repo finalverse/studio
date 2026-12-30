@@ -1,6 +1,6 @@
 {
   "schema_version": "finalverse.studio-patches/v1",
-  "upstream_commit": "0f5a1ae067d9785d2c106a887c94a0c96c3239a4",
+  "upstream_commit": "b7eecff4f6e3cec86c355b08c2606477440f3d35",
   "patches": [
     {
       "path": ".gitattributes",
@@ -91,16 +91,32 @@
       "purpose": "Use Finalverse Studio identity for the temporary file browser"
     },
     {
-      "path": "source/blender/editors/interface/interface.cc",
-      "purpose": "Search-only menu blocks have no region in some contexts; skip reading region callbacks that are never invoked for search-only blocks, preventing F3 Asset Browser crash."
-    },
-    {
       "path": "scripts/modules/finalverse_creation/",
       "purpose": "S1 isolated Python protocol, provider helper, durable approvals, native bridge, scene index, UI, MCP and supervised preview; no additional Blender C++ patch"
     },
     {
       "path": "scripts/startup/bl_ui/finalverse_studio.py",
       "purpose": "Register S1 controls in the existing S0 workspace; retain accepted candidate format and publication boundary"
+    },
+    {
+      "path": "scripts/modules/finalverse_fwd/",
+      "purpose": "Geographic interchange, geometry validation and isolated preview worker"
+    },
+    {
+      "path": "finalverse/",
+      "purpose": "Product metadata, profiles, brand, candidate validation, asset intelligence, character tools, stock inspector and native tests"
+    },
+    {
+      "path": "tests/CMakeLists.txt",
+      "purpose": "Derive installed Apple application and CTest paths from Studio product metadata"
+    },
+    {
+      "path": "build_files/cmake/testing.cmake",
+      "purpose": "Derive installed Apple application and CTest paths from Studio product metadata"
+    },
+    {
+      "path": "build_files/cmake/platform/platform_apple.cmake",
+      "purpose": "Derive installed Apple application and CTest paths from Studio product metadata"
     }
   ]
 }
