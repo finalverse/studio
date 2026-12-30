@@ -174,8 +174,6 @@ void ShaderCreateInfo::finalize(const bool recursive)
 
     shared_variables_.extend(info.shared_variables_);
 
-    validate_vertex_attributes(&info);
-
     /* Insert with duplicate check. */
     defines_.extend_non_duplicates(info.defines_);
     typedef_sources_.extend_non_duplicates(info.typedef_sources_);
@@ -205,6 +203,8 @@ void ShaderCreateInfo::finalize(const bool recursive)
       extend_predicate(geometry_out_interfaces_, res, additional_info.conditions);
     }
 
+    validate_vertex_attributes(&info);
+
     /* API-specific parameters.
      * We will only copy API-specific parameters if they are otherwise unassigned. */
 #ifdef WITH_METAL_BACKEND
@@ -212,6 +212,7 @@ void ShaderCreateInfo::finalize(const bool recursive)
       mtl_max_threads_per_threadgroup_ = info.mtl_max_threads_per_threadgroup_;
     }
 #endif
+    with_fast_math_ &= info.with_fast_math_;
 
     if (info.early_fragment_test_) {
       early_fragment_test_ = true;
@@ -301,7 +302,8 @@ void ShaderCreateInfo::set_resource_slot(Resource &res,
                                          int &samplers,
                                          int &ubos,
                                          int &ssbos,
-                                         int &acceleration_structures) const
+                                         int &acceleration_structures,
+                                         int &buffer_binding_arrays) const
 {
   switch (res.bind_type) {
     case Resource::BindType::UNIFORM_BUFFER:
@@ -318,6 +320,9 @@ void ShaderCreateInfo::set_resource_slot(Resource &res,
       break;
     case Resource::BindType::ACCELERATION_STRUCTURE:
       res.slot = acceleration_structures++;
+      break;
+    case Resource::BindType::BUFFER_BINDING_ARRAY:
+      res.slot = buffer_binding_arrays++;
       break;
   }
 }
@@ -434,7 +439,7 @@ std::string ShaderCreateInfo::check_error() const
   }
 
   /* Check same bind-points usage. */
-  Set<int> images, samplers, ubos, ssbos, acceleration_structures;
+  Set<int> images, samplers, ubos, ssbos, acceleration_structures, buffer_binding_arrays;
 
   auto register_resource = [&](const Resource &res) -> bool {
     switch (res.bind_type) {
@@ -448,6 +453,8 @@ std::string ShaderCreateInfo::check_error() const
         return images.add(res.slot);
       case Resource::BindType::ACCELERATION_STRUCTURE:
         return acceleration_structures.add(res.slot);
+      case Resource::BindType::BUFFER_BINDING_ARRAY:
+        return buffer_binding_arrays.add(res.slot);
       default:
         return false;
     }
@@ -470,6 +477,9 @@ std::string ShaderCreateInfo::check_error() const
           break;
         case Resource::BindType::ACCELERATION_STRUCTURE:
           error += "Acceleration Structure " + res.acceleration_structure.name;
+          break;
+        case Resource::BindType::BUFFER_BINDING_ARRAY:
+          error += "Buffer Binding Array " + res.buffer_binding_array.name;
           break;
         default:
           error += "Unknown Type";
@@ -512,7 +522,7 @@ std::string ShaderCreateInfo::check_error() const
 void ShaderCreateInfo::validate_merge(const ShaderCreateInfo &other_info)
 {
   /* Check same bind-points usage in OGL. */
-  Set<int> images, samplers, ubos, ssbos, acceleration_structures;
+  Set<int> images, samplers, ubos, ssbos, acceleration_structures, buffer_binding_arrays;
 
   auto register_resource = [&](const Resource &res) -> bool {
     switch (res.bind_type) {
@@ -526,6 +536,8 @@ void ShaderCreateInfo::validate_merge(const ShaderCreateInfo &other_info)
         return ssbos.add(res.slot);
       case Resource::BindType::ACCELERATION_STRUCTURE:
         return acceleration_structures.add(res.slot);
+      case Resource::BindType::BUFFER_BINDING_ARRAY:
+        return buffer_binding_arrays.add(res.slot);
       default:
         return false;
     }
@@ -548,6 +560,9 @@ void ShaderCreateInfo::validate_merge(const ShaderCreateInfo &other_info)
           break;
         case Resource::BindType::ACCELERATION_STRUCTURE:
           std::cout << "Acceleration Structure " << res.acceleration_structure.name;
+          break;
+        case Resource::BindType::BUFFER_BINDING_ARRAY:
+          std::cout << "Buffer Binding Array " << res.buffer_binding_array.name;
           break;
         default:
           std::cout << "Unknown Type";
@@ -588,7 +603,8 @@ void ShaderCreateInfo::validate_merge(const ShaderCreateInfo &other_info)
 void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_info)
 {
   uint32_t attr_bits = 0;
-  for (auto &attr : vertex_inputs_) {
+  for (const int attr_index : vertex_inputs_.index_range()) {
+    const VertIn &attr = vertex_inputs_[attr_index];
     if (attr.type == Type::float3x3_t) {
       std::cout << name_ << ": \"" << attr.name << "\" : float3x3 unsupported as vertex attribute."
                 << std::endl;
@@ -608,6 +624,13 @@ void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_
       std::cout << name_ << ": Invalid index for attribute \"" << attr.name << "\"" << std::endl;
       BLI_assert(0);
     }
+
+    /* The same attribute reached through multiple additional infos is kept until conditions are
+     * evaluated when compiling. */
+    if (vertex_inputs_.as_span().take_front(attr_index).contains(attr)) {
+      continue;
+    }
+
     uint32_t attr_new = 0;
     if (attr.type == Type::float4x4_t) {
       for (int i = 0; i < 4; i++) {
@@ -915,6 +938,10 @@ bool gpu_shader_create_info_compile_all(const char *name_starts_with_filter)
             case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
               input = interface->acceleration_structure_get(res.slot);
               name = res.acceleration_structure.name;
+              break;
+            case ShaderCreateInfo::Resource::BindType::BUFFER_BINDING_ARRAY:
+              input = interface->buffer_binding_array_get(res.slot);
+              name = res.buffer_binding_array.name;
               break;
           }
 

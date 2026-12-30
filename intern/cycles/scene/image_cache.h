@@ -170,11 +170,15 @@ class ImageCache {
   void device_free(DeviceScene &dscene);
 
  private:
+  /* Find empty slot in images array, growing it if there is none. */
+  uint find_free_slot();
+
   /* Full image */
   device_image &alloc_full(Device &device,
                            const ImageDataType type,
                            const InterpolationType interpolation,
-                           const ExtensionType extension,
+                           const ExtensionType extension_s,
+                           const ExtensionType extension_t,
                            const int64_t width,
                            const int64_t height,
                            uint &image_info_id);
@@ -185,7 +189,8 @@ class ImageCache {
                           ImageLoader &loader,
                           const ImageMetaData &metadata,
                           const InterpolationType interpolation,
-                          const ExtensionType extension,
+                          const ExtensionType extension_s,
+                          const ExtensionType extension_t,
                           const float texture_resolution,
                           uint &image_info_id);
 
@@ -205,7 +210,8 @@ class ImageCache {
                  ImageLoader &loader,
                  const ImageMetaData &metadata,
                  InterpolationType interpolation,
-                 ExtensionType extension,
+                 ExtensionType extension_s,
+                 ExtensionType extension_t,
                  int miplevel,
                  int x,
                  int y,

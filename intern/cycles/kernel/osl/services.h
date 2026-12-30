@@ -150,22 +150,13 @@ class OSLRenderServices : public OSL::RendererServices {
                         const float radius,
                         const int max_points,
                         bool sort,
-#if OSL_LIBRARY_VERSION_CODE >= 11400
                         int *out_indices,
-#else
-                        size_t *out_indices,
-#endif
                         float *out_distances,
                         int derivs_offset) override;
 
   int pointcloud_get(OSL::ShaderGlobals *sg,
                      OSLUStringHash filename,
-#if OSL_LIBRARY_VERSION_CODE >= 11400
                      const int *indices,
-#else
-                     size_t *indices,
-#endif
-
                      const int count,
                      OSLUStringHash attr_name,
                      const TypeDesc attr_type,
@@ -175,7 +166,7 @@ class OSLRenderServices : public OSL::RendererServices {
                         OSLUStringHash filename,
                         const OSL::Vec3 &pos,
                         const int nattribs,
-                        const OSLUStringRep *names,
+                        const OSLUStringHash *names,
                         const TypeDesc *types,
                         const void **data) override;
 
@@ -311,6 +302,12 @@ class OSLRenderServices : public OSL::RendererServices {
 
  private:
   ImageManager *image_manager_find(const OSL::ShadingContext *context);
+
+  bool get_texture_info_constant_fold(OSLUStringHash filename,
+                                      OSL::ShadingContext *context,
+                                      OSLUStringHash dataname,
+                                      TypeDesc datatype,
+                                      void *data);
 
   unordered_map<const OSL::ShadingContext *, ImageManager *> image_managers_;
   thread_mutex image_managers_mutex_;

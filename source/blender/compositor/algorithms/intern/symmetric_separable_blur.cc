@@ -92,7 +92,18 @@ static void blur_pass_gpu(Context &context,
    * spatial cache locality in the shader and to avoid having two separate shaders for each blur
    * pass. */
   output.allocate_texture(input.domain().transposed());
-  output.bind_as_image(shader, "output_img");
+  switch (input.type()) {
+    case ResultType::Float:
+      output.bind_as_image(shader, "output_float_img");
+      break;
+    case ResultType::Float4:
+    case ResultType::Color:
+      output.bind_as_image(shader, "output_float4_img");
+      break;
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
 
   compute_dispatch_threads_at_least(shader, input.domain().data_size);
 
@@ -163,7 +174,7 @@ void symmetric_separable_blur(Context &context,
 
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, padded_input, horizontal_pass_result, radius.x, filter_type);
-    padded_input.release();
+    padded_input.reset();
 
     Result padded_horizontal_pass_result = context.create_result(input.type());
     pad(context,
@@ -171,16 +182,14 @@ void symmetric_separable_blur(Context &context,
         padded_horizontal_pass_result,
         int2(padding_size.y, 0),
         PaddingMethod::Zero);
-    horizontal_pass_result.release();
+    horizontal_pass_result.reset();
 
     blur_pass(context, padded_horizontal_pass_result, output, radius.y, filter_type);
-    padded_horizontal_pass_result.release();
   }
   else {
     Result horizontal_pass_result = context.create_result(input.type());
     blur_pass(context, input, horizontal_pass_result, radius.x, filter_type);
     blur_pass(context, horizontal_pass_result, output, radius.y, filter_type);
-    horizontal_pass_result.release();
   }
 }
 
