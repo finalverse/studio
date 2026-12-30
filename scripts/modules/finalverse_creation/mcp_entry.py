@@ -7,9 +7,11 @@ import asyncio
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from finalverse_creation.protocol import PLAN_SCHEMA, PLAN_SCHEMA_V2, canonical, obj, string
 from finalverse_creation.store import Store
+from finalverse_creation.review import proposal_review
 
 
 def main():
@@ -56,6 +58,7 @@ def main():
                 raise ValueError('Unknown tool')
             if isinstance(result, dict) and 'approval' in result and name != 'studio_capabilities':
                 result = dict(result); result.pop('approval')
+                result['review'] = proposal_review(result)
             return CallToolResult(content=[TextContent(type='text', text=canonical(result))], structuredContent=result)
         except Exception as error:
             result = {'error': type(error).__name__, 'detail': str(error)}

@@ -45,6 +45,9 @@ async def run(root, entry):
                         {'op': 'scene.save', 'path': 'mcp.blend'}]}
             arguments = {'plan': plan, 'scene_id': scene['scene_id'], 'base_revision': scene['revision'], 'request_id': str(uuid.uuid4())}
             job = await call('studio_submit', arguments)
+            assert 'approval' not in job
+            assert job['review']['digest'] == job['digest']
+            assert job['review']['publication_authorized'] is False
             duplicate = await call('studio_submit', arguments); assert duplicate['id'] == job['id']
             await asyncio.sleep(.5)
             status = await call('studio_status', {'job_id': job['id']}); assert status['state'] == 'Proposed'
