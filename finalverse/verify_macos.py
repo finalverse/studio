@@ -43,8 +43,10 @@ def check(profile):
     if not (ROOT / LIB / ".git").exists() or git(ROOT / LIB, "rev-parse", "HEAD") != expected:
         raise ValueError("Initialize the pinned lib/macos_arm64 submodule at " + expected)
     for root, prefixes in ((ROOT, RUNTIME), (ROOT / LIB, LIBRARIES)):
-        if root != ROOT and profile == "studio_v1":
+        if root != ROOT and profile in {"studio_v1", "studio_verify"}:
             prefixes += ("opensubdiv/",)
+        if root != ROOT and profile == "studio_verify":
+            prefixes += ("ktx/", "embree/", "draco/", "meshoptimizer/", "openimageio/bin/")
         entries = json.loads(git(root, "lfs", "ls-files", "--json", "HEAD"))["files"]
         count = verify(root, (item for item in entries if item["name"].startswith(prefixes)
                               and "/site-packages/pxr/" not in item["name"]
