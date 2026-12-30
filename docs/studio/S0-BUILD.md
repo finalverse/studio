@@ -39,7 +39,7 @@ python3 finalverse/validate_candidate.py "$out/smoke/sample.fvasset"
 
 Use a fresh smoke directory each time. Append a trusted previous smoke project as a second argument to upstream_native.py to test migration. For visual verification check first draw and F3 search in the offline Asset Browser, the Finalverse tab, assistant controls, About, window titles, icon and save/export actions.
 
-S0 extends Blender Lite with Python, Eevee and Metal. V1 additionally enables Remesh and OpenSubdiv. Both disable production features including Cycles and USD. Set STUDIO_BUILD_JOBS to control parallelism. Keep heavier release builds separate. For the native regression configuration use the following in place of the wrapper after verification.
+S0 extends Blender Lite with Python, Eevee and Metal. V1 additionally enables Remesh, OpenSubdiv and the bundled Bullet library for Skin modifier convex hulls. Both disable production features including Cycles and USD. Set STUDIO_BUILD_JOBS to control parallelism. Keep heavier release builds separate. For the native regression configuration use the following in place of the wrapper after verification.
 
 ```sh
 git -c lfs.url=https://projects.blender.org/blender/blender.git/info/lfs lfs pull --include='tests/files/**'
