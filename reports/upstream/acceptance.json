@@ -353,7 +353,14 @@
     "destination": "finalverse/studio",
     "base": "main",
     "head": "integrate/wishx-b7eecff",
-    "verification": "Check the GitHub PR merge record and compare both remote heads after merge."
+    "verification": "Check the GitHub PR merge record and compare both remote heads after merge.",
+    "pull_request": "https://github.com/finalverse/studio/pull/6",
+    "initial_checks": {
+      "conclusion": "success",
+      "head_sha": "fec1ff0ee0c173f97f9419850a811b8e0b0d8ca6",
+      "html_url": "https://github.com/finalverse/studio/actions/runs/52705766524",
+      "status": "completed"
+    }
   },
   "unverified": [
     "Live inference",

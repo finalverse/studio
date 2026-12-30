@@ -21,8 +21,8 @@ The [verification record](PHASE-06-VERIFICATION.md) documents initial failures a
 
 ## Publication and maintenance
 
-The publication target is [finalverse/studio main](https://github.com/finalverse/studio/tree/main) via [the integration review](https://github.com/finalverse/studio/pulls?q=is%3Apr+head%3Aintegrate%2Fwishx-b7eecff). The recovery branch backup/pre-wishx-eda92a7 remains local. This evidence covers the verified integration before GitHub assigns the merge commit.
+[Pull request #6](https://github.com/finalverse/studio/pull/6) targets [finalverse/studio main](https://github.com/finalverse/studio/tree/main). [GitHub regression checks](https://github.com/finalverse/studio/actions/runs/52705766524) passed on the initial evidence commit `fec1ff0ee0c173f97f9419850a811b8e0b0d8ca6`. The recovery branch backup/pre-wishx-eda92a7 remains local. The PR records subsequent checks and the final merge SHA.
 
 [Daily reporting and weekly draft review](PHASE-07-SYNCHRONIZATION.md) use the [recorded upstream pin](../../tools/upstream/tracking.json). The workflows cannot merge a proposed change automatically. A zero-backlog run should skip the proposal step. Keep the [preservation matrix](PHASE-02-FINALVERSE-PRESERVATION-MATRIX.md) and [acceptance evidence](acceptance.json) with the tested revision.
 
-After publication, fetch both remotes and run the [verification procedure](../../docs/studio/UPSTREAM-INTEGRATION.md). GitHub assigns the final main SHA when merging. The PR merge record identifies that SHA and the checks for the exact reviewed revision.
+To verify the published revision, fetch both remotes and run the [verification procedure](../../docs/studio/UPSTREAM-INTEGRATION.md). Compare the published tree with the reviewed head and confirm that both starting tips remain ancestors.
