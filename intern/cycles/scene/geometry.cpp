@@ -574,6 +574,11 @@ void GeometryManager::device_update_preprocess(Device *device, Scene *scene, Pro
       scene->volume_manager->tag_update({geom});
     }
 
+    if (geom->has_volume != prev_has_volume) {
+      /* Camera inside volume detection depends on which geometry has volumes. */
+      scene->camera->need_flags_update = true;
+    }
+
     if (geom->is_hair()) {
       Hair *hair = static_cast<Hair *>(geom);
 
@@ -752,16 +757,17 @@ void GeometryManager::device_update_displacement_images(Device *device,
   bool has_osl_node = false;
 #endif
   for (Geometry *geom : scene->geometry) {
-    if (geom->is_modified()) {
-      /* Geometry-level check for hair shadow transparency.
-       * This matches the logic in the `Hair::update_shadow_transparency()`, avoiding access to
-       * possible non-loaded images. */
-      bool need_shadow_transparency = false;
-      if (geom->is_hair()) {
-        Hair *hair = static_cast<Hair *>(geom);
-        need_shadow_transparency = hair->need_shadow_transparency();
-      }
+    /* Geometry-level check for hair shadow transparency.
+     * This matches the logic in the `Hair::update_shadow_transparency()`, avoiding access to
+     * possible non-loaded images. */
+    bool need_shadow_transparency = false;
+    if (geom->is_hair()) {
+      Hair *hair = static_cast<Hair *>(geom);
+      need_shadow_transparency = hair->need_shadow_transparency() &&
+                                 (hair->is_modified() || hair->need_update_shadow_transparency());
+    }
 
+    if (geom->is_modified() || need_shadow_transparency) {
       for (Node *node : geom->get_used_shaders()) {
         Shader *shader = static_cast<Shader *>(node);
         const bool is_true_displacement = (shader->has_displacement &&

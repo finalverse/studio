@@ -608,6 +608,17 @@ class USERPREF_PT_edit_node_editor(EditingPanel, CenterAlignMixIn, Panel):
         layout.prop(edit, "node_preview_resolution", text="Preview Resolution")
 
 
+class USERPREF_PT_edit_render_viewer(EditingPanel, CenterAlignMixIn, Panel):
+    bl_label = "Render Viewer"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw_centered(self, context, layout):
+        prefs = context.preferences
+        edit = prefs.edit
+
+        layout.prop(edit, "render_keep_previous")
+
+
 class USERPREF_PT_edit_sequence_editor(EditingPanel, CenterAlignMixIn, Panel):
     bl_label = "Video Sequencer"
     bl_options = {'DEFAULT_CLOSED'}
@@ -2311,7 +2322,7 @@ class USERPREF_MT_extensions_active_repo_remove(Menu):
 
         is_system_repo = (active_repo.use_remote_url is False) and (active_repo.source == 'SYSTEM')
 
-        props = layout.operator("preferences.extension_repo_remove", text="Remove Repository")
+        props = layout.operator("preferences.extension_repo_remove", text="Remove Repository", icon='X')
         props.index = active_repo_index
 
         if not is_system_repo:
@@ -3056,6 +3067,7 @@ class USERPREF_PT_experimental_new_features(ExperimentalPanel, Panel):
                 ({"property": "use_extended_asset_browser"},
                  ("blender/blender/projects/10", "Pipeline, Assets & IO Project Page")),
                 ({"property": "use_shader_node_previews"}, ("blender/blender/issues/110353", "#110353")),
+                ({"property": "use_new_datablock_id_selector"}, ("blender/blender/issues/126999", "#126999")),
             ),
         )
 
@@ -3070,6 +3082,8 @@ class USERPREF_PT_experimental_prototypes(ExperimentalPanel, Panel):
             (
                 ({"property": "use_new_curves_tools"}, ("blender/blender/issues/68981", "#68981")),
                 ({"property": "use_3d_texture_paint"}, ("blender/blender/issues/156410", "#156410")),
+                ({"property": "use_new_animfilter"}, ("blender/blender/issues/154504", "#154504")),
+                ({"property": "use_dynamic_overrides"}, ("/blender/blender/issues/132565", "#132565")),
             ),
         )
 
@@ -3131,6 +3145,7 @@ classes = (
     USERPREF_PT_edit_gpencil,
     USERPREF_PT_edit_text_editor,
     USERPREF_PT_edit_node_editor,
+    USERPREF_PT_edit_render_viewer,
     USERPREF_PT_edit_sequence_editor,
     USERPREF_PT_edit_sequence_editor_new_strips,
     USERPREF_PT_edit_misc,

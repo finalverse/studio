@@ -2,9 +2,9 @@
 
 Studio is the Blender-based authoring application for Finalverse. Its approved
 white emblem, application icon and licensing foundation are documented in
-[S0 branding](S0-BRANDING.md). The accepted S0 app remains separately installed.
+[S0 branding](S0-BRANDING.md). The [current architecture](FINALVERSE-ARCHITECTURE.md) and [sync guide](UPSTREAM-SYNCHRONIZATION.md) describe main.
 
-The current isolated milestone is **S2** on `feat/studio-s2`: typed AI-native
+The merged **S2** milestone provides typed AI-native
 creation tools, E1-archetype characters (no forced humanoid skeleton), clip
 animation, deterministic preview evaluation, the bounded creation loop and
 Genesis-contract candidate packages. Start with [S2 acceptance](S2-ACCEPTANCE.md),

@@ -47,17 +47,33 @@ class LayerTreeView : public AbstractTreeView {
 };
 
 class LayerNodeDropTarget : public TreeViewItemDropTarget {
+  GreasePencil &grease_pencil_;
   TreeNode &drop_tree_node_;
 
  public:
-  LayerNodeDropTarget(AbstractTreeViewItem &item, TreeNode &drop_tree_node, DropBehavior behavior)
-      : TreeViewItemDropTarget(item, behavior), drop_tree_node_(drop_tree_node)
+  LayerNodeDropTarget(AbstractTreeViewItem &item,
+                      GreasePencil &grease_pencil,
+                      TreeNode &drop_tree_node,
+                      DropBehavior behavior)
+      : TreeViewItemDropTarget(item, behavior),
+        grease_pencil_(grease_pencil),
+        drop_tree_node_(drop_tree_node)
   {
   }
 
-  bool can_drop(const wmDrag &drag, const char ** /*r_disabled_hint*/) const override
+  bool can_drop(const wmDrag &drag, const char **r_disabled_hint) const override
   {
     if (!ELEM(drag.type, WM_DRAG_GREASE_PENCIL_LAYER, WM_DRAG_GREASE_PENCIL_GROUP)) {
+      return false;
+    }
+
+    const wmDragGreasePencilLayer *drag_grease_pencil =
+        static_cast<const wmDragGreasePencilLayer *>(drag.poin);
+    const GreasePencil *grease_pencil_drag = drag_grease_pencil->grease_pencil;
+
+    if (grease_pencil_drag != &grease_pencil_) {
+      *r_disabled_hint = RPT_(
+          "Cannot drag & drop Grease Pencil Layers between different objects.");
       return false;
     }
 
@@ -301,7 +317,8 @@ class LayerViewItem : public AbstractTreeViewItem {
 
   std::unique_ptr<TreeViewItemDropTarget> create_drop_target() override
   {
-    return std::make_unique<LayerNodeDropTarget>(*this, layer_.as_node(), DropBehavior::Reorder);
+    return std::make_unique<LayerNodeDropTarget>(
+        *this, grease_pencil_, layer_.as_node(), DropBehavior::Reorder);
   }
 
  private:
@@ -471,7 +488,7 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
   std::unique_ptr<TreeViewItemDropTarget> create_drop_target() override
   {
     return std::make_unique<LayerNodeDropTarget>(
-        *this, group_.as_node(), DropBehavior::ReorderAndInsert);
+        *this, grease_pencil_, group_.as_node(), DropBehavior::ReorderAndInsert);
   }
 
  private:

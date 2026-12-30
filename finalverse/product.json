@@ -5,9 +5,9 @@
   "bundle_id": "org.finalverse.studio",
   "workspace": "Finalverse AI Studio",
   "upstream": "Blender",
-  "upstream_commit": "0f5a1ae067d9785d2c106a887c94a0c96c3239a4",
+  "upstream_commit": "b7eecff4f6e3cec86c355b08c2606477440f3d35",
   "upstream_version": "5.4.0 alpha",
   "license": "GPL-2.0-or-later",
-  "stage": "S1 development",
+  "stage": "Studio development",
   "authority": "Studio exports candidates; Genesis validates and policy authorizes publication."
 }

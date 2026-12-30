@@ -911,12 +911,17 @@ struct UserDef_Experimental {
   char use_extended_asset_browser = 0;
   char use_3d_texture_paint = 0;
   char use_shader_node_previews = 0;
+  char use_new_animfilter = 0;
   /**
    * As a temporary exception to the above sanitation rules, this flag is always ON. The work to
    * actually remove this flag is tracked in #158903.
    */
   char use_remote_asset_libraries = 1;
-  char _pad[4] = {};
+  /** Enable Dynamic Override handling. See also #132565. */
+  char use_dynamic_overrides = 0;
+
+  char use_new_datablock_id_selector = 0;
+  char _pad[1] = {};
 };
 
 #define USER_EXPERIMENTAL_TEST(userdef, member) (((userdef)->experimental).member)
@@ -1311,7 +1316,10 @@ struct UserDef {
   eUserpref_RenderDisplayType render_display_type = USER_RENDER_DISPLAY_WINDOW;
   eUserpref_TempSpaceDisplayType filebrowser_display_type = USER_TEMP_SPACE_DISPLAY_WINDOW;
   eUserpref_TempSpaceDisplayType preferences_display_type = USER_TEMP_SPACE_DISPLAY_WINDOW;
-  char _pad18[3] = {};
+
+  /** Number of previous still renders to keep in render slots, besides snapshots. */
+  char render_keep_previous = 0;
+  char _pad18[2] = {};
 
   /** Default duration in *seconds* for strips with no inherent duration (color, text, etc). */
   float sequencer_default_strip_length = 1.0f;

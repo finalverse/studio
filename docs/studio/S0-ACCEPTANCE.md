@@ -1,5 +1,9 @@
 # S0 acceptance — Finalverse Studio foundation
 
+> This historical record applies only to its named commits and machine. See
+> [current verification](../../reports/upstream/PHASE-06-VERIFICATION.md) for
+> the consolidated build and [later capabilities](FINALVERSE-ARCHITECTURE.md).
+
 2026-11-04, Asia/Shanghai. **S0 passes local acceptance for its documented Apple
 Silicon development profile.** The source-built application, authoring workflow,
 Core worker adapter and visible desktop gates are verified. The earlier locked-Mac

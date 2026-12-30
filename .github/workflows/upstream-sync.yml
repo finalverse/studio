@@ -1,0 +1,58 @@
+name: WishX weekly review
+on:
+  schedule:
+    - cron: '37 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wishx-review
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    uses: ./.github/workflows/upstream-monitor.yml
+  propose:
+    needs: monitor
+    if: >-
+      always() && !cancelled() && github.repository == 'finalverse/studio' &&
+      github.ref == 'refs/heads/main' && needs.monitor.outputs.incoming > 0
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open or refresh a draft in the fork network
+        env:
+          GH_TOKEN: ${{ secrets.STUDIO_SYNC_TOKEN || github.token }}
+          UPSTREAM: ${{ needs.monitor.outputs.upstream }}
+          STUDIO: ${{ needs.monitor.outputs.studio }}
+          INCOMING: ${{ needs.monitor.outputs.incoming }}
+          CONFLICTS: ${{ needs.monitor.outputs.conflicts }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api repos/qwy16/wishx/commits/main --jq .sha)" = "$UPSTREAM"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$STUDIO"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="<!-- studio-wishx-review -->
+          Review $INCOMING upstream commits from \`$UPSTREAM\` against \`$STUDIO\`. Merge conflicts reported: $CONFLICTS.
+
+          [Inspect the divergence report]($url). Review security, licensing, dependencies and product overlaps. Prepare a Studio integration branch with a tested tracking pin, build evidence and a two-parent merge before publication. Do not merge this moving upstream head directly."
+          prs=$(gh api "$repo/pulls?state=open&base=main&head=qwy16:main" --jq '[.[] | select(.head.repo.full_name == "qwy16/wishx")]')
+          if [ "$(jq length <<<"$prs")" -gt 0 ]; then
+            number=$(jq -r '.[] | select(.draft and (.body // "" | startswith("<!-- studio-wishx-review -->"))) | .number' <<<"$prs" | head -1)
+            if [ -n "$number" ]; then
+              gh api -X PATCH "$repo/pulls/$number" -f body="$body" --jq .html_url
+            else
+              echo "An existing human review is open. Leaving its description intact."
+            fi
+          else
+            echo "[Open the comparison]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...qwy16:wishx:main)" >> "$GITHUB_STEP_SUMMARY"
+            gh api -X POST "$repo/pulls" -f base=main -f head=qwy16:main -F draft=true \
+              -f title="Review WishX upstream for Studio" -f body="$body" --jq .html_url ||
+              { echo "::error::Could not open draft. Verify PR permission or STUDIO_SYNC_TOKEN."; exit 1; }
+          fi

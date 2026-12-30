@@ -27,7 +27,7 @@
 
 #include "BLI_memarena.hh"
 #include "BLI_set.hh"
-#include "BLI_stack_c.hh"
+#include "BLI_stack.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
@@ -65,6 +65,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -255,8 +256,8 @@ struct KnifeTool_OpData {
   BLI_mempool *kedges;
   bool no_cuts; /* A cut has not been made yet. */
 
-  BLI_Stack *undostack;
-  BLI_Stack *splitstack; /* Store edge splits by #knife_split_edge. */
+  Stack<KnifeUndoFrame> undostack;
+  Stack<KnifeEdge *> splitstack; /* Store edge splits by #knife_split_edge. */
 
   float vthresh;
   float ethresh;
@@ -460,10 +461,9 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
         numstr, cut_len, distance_precision, B_UNIT_LENGTH, unit, false, true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = font_size * UI_SCALE_FAC;
+  BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
   /* Center text. */
   mid_v2_v2v2(posit, kcd->prev.mval, kcd->curr.mval);
@@ -487,10 +487,10 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLFDrawParams params;
+  rgb_uchar_to_float(params.color, color_text);
+  params.position = float3(posit[0], posit[1], 0.0f);
+  BLF_draw(font_style, params, numstr);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
@@ -590,10 +590,9 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
         numstr, double(angle), angle_precision, B_UNIT_ROTATION, unit, false, true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = font_size * UI_SCALE_FAC;
+  BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
   posit[0] = mid_ss[0] + (cap_size * 2.0f);
   posit[1] = mid_ss[1] - (numstr_size[1] / 2.0f);
@@ -615,11 +614,10 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLFDrawParams params;
+  rgb_uchar_to_float(params.color, color_text);
+  params.position = float3(posit[0], posit[1], 0.0f);
+  BLF_draw(font_style, params, numstr);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
@@ -1765,8 +1763,8 @@ static KnifeVert *knife_split_edge(KnifeTool_OpData *kcd,
 
   kcd->undo->splits++;
 
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&kfe));
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&newkfe));
+  kcd->splitstack.push(kfe);
+  kcd->splitstack.push(newkfe);
 
   *r_kfe = newkfe;
 
@@ -2210,7 +2208,7 @@ static int sort_verts_by_dist_cb(void *co_p, const void *cur_a_p, const void *cu
 static void knife_make_cuts(KnifeTool_OpData *kcd, int ob_index)
 {
   Object *ob = kcd->objects[ob_index];
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
   KnifeEdge *kfe;
   KnifeVert *kfv;
   BMEdge *enew;
@@ -2305,7 +2303,8 @@ static void knife_add_cut(KnifeTool_OpData *kcd)
 
   /* Allocate new undo frame on stack, unless cut is being dragged. */
   if (!kcd->is_drag_undo) {
-    kcd->undo = static_cast<KnifeUndoFrame *>(BLI_stack_push_r(kcd->undostack));
+    kcd->undostack.push_as();
+    kcd->undo = &kcd->undostack.peek();
     kcd->undo->pos = kcd->prev;
     kcd->undo->cuts = 0;
     kcd->undo->splits = 0;
@@ -2528,7 +2527,7 @@ static void calc_ortho_extent(KnifeTool_OpData *kcd)
 
   for (int ob_index = 0; ob_index < kcd->objects.size(); ob_index++) {
     ob = kcd->objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
 
     const Span<float3> positions_cage = kcd->objects_info[ob_index].positions_cage;
     if (!positions_cage.is_empty()) {
@@ -3788,19 +3787,18 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
   KnifeEdge *kfe, *newkfe;
   KnifeEdge *lastkfe = nullptr;
   KnifeVert *v1, *v2;
-  KnifeUndoFrame *undo;
   BLI_mempool_iter iterkfe;
 
-  undo = static_cast<KnifeUndoFrame *>(BLI_stack_peek(kcd->undostack));
+  const KnifeUndoFrame undo = kcd->undostack.pop();
 
   /* Undo edge splitting. */
-  for (int i = 0; i < undo->splits; i++) {
-    BLI_stack_pop(kcd->splitstack, &newkfe);
-    BLI_stack_pop(kcd->splitstack, &kfe);
+  for (int i = 0; i < undo.splits; i++) {
+    newkfe = kcd->splitstack.pop();
+    kfe = kcd->splitstack.pop();
     knife_join_edge(newkfe, kfe);
   }
 
-  for (int i = 0; i < undo->cuts; i++) {
+  for (int i = 0; i < undo.cuts; i++) {
 
     BLI_mempool_iternew(kcd->kedges, &iterkfe);
     for (kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iterkfe)); kfe;
@@ -3849,13 +3847,11 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
 
   if (ELEM(kcd->mode, MODE_DRAGGING, MODE_IDLE)) {
     /* Restore kcd->prev. */
-    kcd->prev = undo->pos;
+    kcd->prev = undo.pos;
   }
 
   /* Restore data for distance and angle measurements. */
-  kcd->mdata = undo->mdata;
-
-  BLI_stack_discard(kcd->undostack);
+  kcd->mdata = undo.mdata;
 }
 
 /** \} */
@@ -3877,7 +3873,7 @@ static void knifetool_init_obinfo(KnifeTool_OpData *kcd,
   KnifeObjectInfo *obinfo = &kcd->objects_info[ob_index];
 
   if (BKE_editmesh_eval_orig_map_available(mesh_eval, &mesh_orig)) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
     EditMesh &em_eval = *mesh_eval.runtime->edit_mesh;
     obinfo->em = &em_eval;
     obinfo->bm = bm;
@@ -3886,7 +3882,7 @@ static void knifetool_init_obinfo(KnifeTool_OpData *kcd,
   }
   else {
     obinfo->em = mesh_orig.runtime->edit_mesh.get();
-    obinfo->bm = BKE_editmesh_bmesh_get_for_write(ob);
+    obinfo->bm = BKE_editmesh_bmesh_ensure(ob);
     obinfo->positions_cage = BM_mesh_vert_coords_alloc(obinfo->bm);
   }
 
@@ -3998,9 +3994,6 @@ static void knifetool_init(ViewContext *vc,
   kcd->kverts = BLI_mempool_create(sizeof(KnifeVert), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
   kcd->kedges = BLI_mempool_create(sizeof(KnifeEdge), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
 
-  kcd->undostack = BLI_stack_new(sizeof(KnifeUndoFrame), "knife undostack");
-  kcd->splitstack = BLI_stack_new(sizeof(KnifeEdge *), "knife splitstack");
-
   kcd->origedgemap = MEM_new<Map<BMEdge *, KnifeEdge *>>("knife origedgemap");
   kcd->origvertmap = MEM_new<Map<BMVert *, KnifeVert *>>("knife origvertmap");
   kcd->kedgefacemap = MEM_new<Map<BMFace *, ListBaseT<LinkData> *>>("knife kedgefacemap");
@@ -4047,9 +4040,6 @@ static void knifetool_exit_ex(KnifeTool_OpData *kcd)
   BLI_mempool_destroy(kcd->refs);
   BLI_mempool_destroy(kcd->kverts);
   BLI_mempool_destroy(kcd->kedges);
-
-  BLI_stack_free(kcd->undostack);
-  BLI_stack_free(kcd->splitstack);
 
   MEM_delete(kcd->origedgemap);
   MEM_delete(kcd->origvertmap);
@@ -4123,7 +4113,7 @@ static void knifetool_finish_single_pre(KnifeTool_OpData *kcd, int ob_index)
 static void knifetool_finish_single_post(KnifeTool_OpData * /*kcd*/, Object *ob)
 {
   EditMesh *em = BKE_editmesh_from_object(ob);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
   EDBM_selectmode_flush(bm, em->selectmode);
   EDBM_uvselect_clear(bm);
 
@@ -4196,7 +4186,6 @@ wmKeyMap *knifetool_modal_keymap(wmKeyConfig *keyconf)
       {KNF_MODAL_X_AXIS, "X_AXIS", 0, "X Axis Locking", ""},
       {KNF_MODAL_Y_AXIS, "Y_AXIS", 0, "Y Axis Locking", ""},
       {KNF_MODAL_Z_AXIS, "Z_AXIS", 0, "Z Axis Locking", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Knife Tool Modal Map");
@@ -4304,7 +4293,7 @@ static wmOperatorStatus knifetool_modal(bContext *C, wmOperator *op, const wmEve
         return OPERATOR_FINISHED;
       }
       case KNF_MODAL_UNDO:
-        if (BLI_stack_is_empty(kcd->undostack)) {
+        if (kcd->undostack.is_empty()) {
           ED_region_tag_redraw(kcd->region);
           knifetool_exit(op);
           ED_workspace_status_text(C, nullptr);
@@ -4619,7 +4608,7 @@ static wmOperatorStatus knifetool_invoke(bContext *C, wmOperator *op, const wmEv
   if (only_select) {
     bool faces_selected = false;
     for (Object *obedit : kcd->objects) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+      const BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
       if (bm->totfacesel != 0) {
         faces_selected = true;
       }
@@ -4675,13 +4664,11 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* Properties. */
-  PropertyRNA *prop;
   static const EnumPropertyItem visible_measurements_items[] = {
       {KNF_MEASUREMENT_NONE, "NONE", 0, "None", "Show no measurements"},
       {KNF_MEASUREMENT_BOTH, "BOTH", 0, "Both", "Show both distances and angles"},
       {KNF_MEASUREMENT_DISTANCE, "DISTANCE", 0, "Distance", "Show just distance measurements"},
       {KNF_MEASUREMENT_ANGLE, "ANGLE", 0, "Angle", "Show just angle measurements"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem angle_snapping_items[] = {
@@ -4692,46 +4679,43 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
        0,
        "Relative",
        "Angle snapping relative to the previous cut edge"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_boolean(ot->srna,
-                  "use_occlude_geometry",
-                  true,
-                  "Occlude Geometry",
-                  "Only cut the front most geometry");
-  RNA_def_boolean(ot->srna, "only_selected", false, "Only Selected", "Only cut selected geometry");
-  RNA_def_boolean(ot->srna, "xray", true, "X-Ray", "Show cuts hidden by geometry");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_occlude_geometry")
+      .label("Occlude Geometry")
+      .description("Only cut the front most geometry")
+      .default_value(true);
+  srna.add_bool("only_selected").label("Only Selected").description("Only cut selected geometry");
+  srna.add_bool("xray")
+      .label("X-Ray")
+      .description("Show cuts hidden by geometry")
+      .default_value(true);
 
-  prop = RNA_def_enum(ot->srna,
-                      "visible_measurements",
-                      visible_measurements_items,
-                      KNF_MEASUREMENT_NONE,
-                      "Measurements",
-                      "Visible distance and angle measurements");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  srna.add_enum("visible_measurements")
+      .label("Measurements")
+      .description("Visible distance and angle measurements")
+      .items(visible_measurements_items)
+      .default_value(KNF_MEASUREMENT_NONE)
+      .translation_context(BLT_I18NCONTEXT_ID_MESH);
 
-  prop = RNA_def_enum(ot->srna,
-                      "angle_snapping",
-                      angle_snapping_items,
-                      KNF_CONSTRAIN_ANGLE_MODE_NONE,
-                      "Angle Snapping",
-                      "Angle snapping mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  srna.add_enum("angle_snapping")
+      .label("Angle Snapping")
+      .description("Angle snapping mode")
+      .items(angle_snapping_items)
+      .default_value(KNF_CONSTRAIN_ANGLE_MODE_NONE)
+      .translation_context(BLT_I18NCONTEXT_ID_MESH);
 
-  prop = RNA_def_float(ot->srna,
-                       "angle_snapping_increment",
-                       DEG2RADF(KNIFE_DEFAULT_ANGLE_SNAPPING_INCREMENT),
-                       DEG2RADF(KNIFE_MIN_ANGLE_SNAPPING_INCREMENT),
-                       DEG2RADF(KNIFE_MAX_ANGLE_SNAPPING_INCREMENT),
-                       "Angle Snap Increment",
-                       "The angle snap increment used when in constrained angle mode",
-                       DEG2RADF(KNIFE_MIN_ANGLE_SNAPPING_INCREMENT),
-                       DEG2RADF(KNIFE_MAX_ANGLE_SNAPPING_INCREMENT));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  srna.add_float("angle_snapping_increment")
+      .label("Angle Snap Increment")
+      .description("The angle snap increment used when in constrained angle mode")
+      .default_value(DEG2RADF(KNIFE_DEFAULT_ANGLE_SNAPPING_INCREMENT))
+      .range(DEG2RADF(KNIFE_MIN_ANGLE_SNAPPING_INCREMENT),
+             DEG2RADF(KNIFE_MAX_ANGLE_SNAPPING_INCREMENT))
+      .step(1)
+      .subtype(PROP_ANGLE);
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input").label("Wait for Input").default_value(true).hidden().skip_save();
 }
 
 /** \} */
@@ -4813,7 +4797,7 @@ void EDBM_mesh_knife(ViewContext *vc,
     /* See #knifetool_finish_ex for why multiple passes are needed. */
     for (int ob_index : kcd->objects.index_range()) {
       Object *ob = kcd->objects[ob_index];
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
 
       if (use_tag) {
         BM_mesh_elem_hflag_enable_all(bm, BM_EDGE, BM_ELEM_TAG, false);
@@ -4823,7 +4807,7 @@ void EDBM_mesh_knife(ViewContext *vc,
     }
 
     for (Object *ob : kcd->objects) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
 
       /* Tag faces inside! */
       if (use_tag) {

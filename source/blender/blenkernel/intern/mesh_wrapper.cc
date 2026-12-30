@@ -99,8 +99,8 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
       BLI_assert(mesh->runtime->edit_mesh != nullptr);
       BLI_assert(mesh->runtime->bmesh_wrapper_data != nullptr);
 
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
-      BM_mesh_bm_to_me_for_eval(*bm, *mesh, &mesh->runtime->cd_mask_extra);
+      const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+      BM_mesh_bm_to_me_for_eval(*const_cast<BMesh *>(bm), *mesh, &mesh->runtime->cd_mask_extra);
 
       /* Adding original index layers here assumes that all BMesh Mesh wrappers are created from
        * original edit mode meshes (the only case where adding original indices makes sense).
@@ -116,6 +116,23 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
       if (!edit_data.vert_positions.is_empty()) {
         mesh->vert_positions_for_write().copy_from(edit_data.vert_positions);
         mesh->runtime->is_original_bmesh = false;
+      }
+
+      /* The bounds and material indices are the same after the conversion. */
+      if (edit_data.bounds_mutex.is_cached()) {
+        mesh->runtime->bounds_cache.ensure(
+            [&](Bounds<float3> &r_bounds) { r_bounds = edit_data.bounds; });
+      }
+      if (mesh->runtime->bmesh_max_material_index_mutex.is_cached()) {
+        mesh->runtime->max_material_index.ensure([&](std::optional<int> &r_value) {
+          r_value = mesh->runtime->bmesh_max_material_index;
+        });
+      }
+      if (mesh->runtime->bmesh_used_material_indices_mutex.is_cached()) {
+        mesh->runtime->used_material_indices.ensure([&](VectorSet<int> &r_data) {
+          r_data = std::move(mesh->runtime->bmesh_used_material_indices);
+        });
+        mesh->runtime->bmesh_used_material_indices_mutex.tag_dirty();
       }
 
       mesh->runtime->bmesh_wrapper_data.reset();
@@ -151,8 +168,8 @@ Span<float3> BKE_mesh_wrapper_face_normals(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_cache_ensure_face_normals(*BKE_editmesh_bmesh_get_for_write(mesh),
-                                                    *mesh->runtime->bmesh_wrapper_data);
+      return BKE_editmesh_cache_ensure_face_normals(
+          const_cast<BMesh &>(*BKE_editmesh_bmesh_get(mesh)), *mesh->runtime->bmesh_wrapper_data);
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->face_normals();
@@ -169,6 +186,7 @@ void BKE_mesh_wrapper_tag_positions_changed(Mesh *mesh)
         edit_data->vert_normals = {};
         edit_data->face_centers = {};
         edit_data->face_normals = {};
+        edit_data->bounds_mutex.tag_dirty();
       }
       break;
     case ME_WRAPPER_TYPE_MDATA:

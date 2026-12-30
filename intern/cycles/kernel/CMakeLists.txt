@@ -39,6 +39,7 @@ set(SRC_KERNEL_CLOSURE_HEADERS
   closure/bsdf_hair.h
   closure/bssrdf.h
   closure/emissive.h
+  closure/openpbr_util.h
   closure/volume.h
   closure/volume_util.h
   closure/volume_henyey_greenstein.h
@@ -115,12 +116,14 @@ set(SRC_KERNEL_SVM_HEADERS
 
 if(WITH_CYCLES_OSL)
   set(SRC_KERNEL_OSL_HEADERS
-    osl/osl.h
     osl/camera.h
     osl/closures_setup.h
     osl/closures_template.h
+    osl/eval.h
     osl/services_gpu.h
+    osl/services_shared.h
     osl/strings.h
+    osl/thread_data.h
     osl/types.h
   )
 endif()

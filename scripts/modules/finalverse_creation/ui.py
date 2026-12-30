@@ -12,6 +12,7 @@ from bpy.types import Operator, PropertyGroup
 
 from .host import Host
 from .protocol import canonical
+from .review import proposal_review
 from .store import TERMINAL
 
 _host = None
@@ -135,11 +136,29 @@ class STUDIO_OT_approve(Operator):
     job_id: StringProperty()
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_confirm(self, event)
+        try:
+            self.review = proposal_review(current().store.get(self.job_id))
+        except Exception as error:
+            self.report({'ERROR'}, str(error))
+            return {'CANCELLED'}
+        return context.window_manager.invoke_props_dialog(self, width=460, confirm_text="Approve and execute")
+
+    def draw(self, _context):
+        review = self.review
+        layout = self.layout
+        layout.label(text=f"Proposal {review['digest'][:12]} · Scene revision {review['base_revision'][:12]}")
+        layout.label(text=f"{review['operation_count']} steps · {len(review['render_steps'])} renders")
+        layout.label(text=f"New references {len(review['new_references'])} · Existing {len(review['existing_references'])}")
+        for output in review['declared_outputs']:
+            layout.label(text=f"{output['step']}. {output['op']} → {output['path']}")
+        layout.label(text="Local checkpoints only. Publication requires separate approval.", icon='LOCKED')
 
     def execute(self, context):
         try:
-            current().approve(self.job_id); return {'FINISHED'}
+            host = current()
+            if hasattr(self, 'review') and proposal_review(host.store.get(self.job_id)) != self.review:
+                raise ValueError('Proposal changed during review')
+            host.approve(self.job_id); return {'FINISHED'}
         except Exception as error:
             self.report({'ERROR'}, str(error)); return {'CANCELLED'}
 

@@ -115,7 +115,7 @@ class FINALVERSE_PT_studio(Panel):
     def draw(self, context):
         layout = self.layout
         layout.label(text="Create. Animate. Author worlds.")
-        layout.label(text="Based on Blender · S1 development", icon='INFO')
+        layout.label(text="Based on Blender · Development build", icon='INFO')
         layout.separator()
         layout.operator("finalverse.import_avatar_recipe", icon='IMPORT')
         layout.operator("finalverse.inspect_scene", icon='VIEWZOOM')
@@ -139,7 +139,9 @@ def _load_workspace(_dummy):
         workspace = bpy.data.workspaces.get("Layout")
         if workspace:
             workspace.name = WORKSPACE
-    if workspace:
+    # Background file loads need the workspace identity but have no UI event loop.
+    # Creating an Asset Browser there registers orphaned handlers and a transient keymap.
+    if workspace and not bpy.app.background:
         for screen in workspace.screens:
             for area in screen.areas:
                 if area.type == 'VIEW_3D':
