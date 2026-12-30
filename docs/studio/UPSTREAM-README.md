@@ -1,3 +1,7 @@
+> Studio tracks [WishX](https://github.com/qwy16/wishx) as the upstream Blender mirror.
+> The text below is the Blender README at `b7eecff4f6e`. For Studio use the
+> [build guide](S0-BUILD.md) and [integration procedure](UPSTREAM-INTEGRATION.md).
+
 <!--
 Keep this document short & concise,
 linking to external resources instead of including content in-line.

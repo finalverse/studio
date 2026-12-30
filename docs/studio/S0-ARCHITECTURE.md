@@ -1,8 +1,9 @@
 # S0 architecture
 
-Finalverse Studio is the Blender fork in `~/Finalverse/studio`, not an add-on
-masquerading as a separately built editor. Upstream is 5.4.0 alpha at
-`0f5a1ae067d9785d2c106a887c94a0c96c3239a4`.
+This document describes the S0 foundation at Blender 5.4.0 alpha
+`0f5a1ae067d9785d2c106a887c94a0c96c3239a4`. Studio is a native fork.
+The current [architecture](FINALVERSE-ARCHITECTURE.md) includes the subsequently
+merged S1 and S2 bridges and [WishX tracking](UPSTREAM-SYNCHRONIZATION.md).
 
 ```mermaid
 flowchart LR
