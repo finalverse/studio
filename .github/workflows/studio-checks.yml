@@ -37,5 +37,6 @@ jobs:
           python -m unittest discover -s tools/upstream -v
           python -m unittest discover -s finalverse/tests -v
           python -m unittest discover -s finalverse/stock_inspector -v
+          python -m unittest finalverse.invention.test_crossing_quay -v
           (cd finalverse/asset_intelligence/tests && python -m unittest -v)
           python finalverse/asset_intelligence/tools/acceptance.py --check
